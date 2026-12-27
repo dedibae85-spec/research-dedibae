@@ -15,7 +15,7 @@ small{color:#5b6b82}h2{margin-top:0}.q{padding:16px 0;border-bottom:1px solid #e
 .scale .opt{text-align:center;padding:10px 4px}.scale small{display:block;font-size:11px;line-height:1.25;margin-top:3px}
 input[type=text],textarea{width:100%;padding:12px;border:1.5px solid #cbd6e6;border-radius:12px;font-size:16px;font-family:inherit}
 .btn{background:#123c7a;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer;width:100%}
-.btn.alt{background:#fff;color:#123c7a;border:1.5px solid #123c7a}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn:disabled{opacity:.55;cursor:wait}.btn.alt{background:#fff;color:#123c7a;border:1.5px solid #123c7a}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .err{color:#b91c1c;font-weight:650;min-height:22px}footer{text-align:center;color:#5b6b82;font-size:13px;padding:20px}
 </style></head><body>
 <header class="hero"><h1>Penggunaan AI Sehari-hari untuk Belajar Bahasa Inggris</h1>
@@ -25,13 +25,15 @@ input[type=text],textarea{width:100%;padding:12px;border:1.5px solid #cbd6e6;bor
 <div class="card"><div class="progress"><div class="bar" id="bar"></div></div><small id="progText"></small></div>
 <section class="card" id="screen"></section>
 <p class="err" id="err"></p>
-</main><footer>Peneliti: Dedi Aco, PhD student, National Dong Hwa University · 811288117@gms.ndhu.edu.tw · versi 2026-12-27.3</footer>
+</main><footer>Peneliti: Dedi Aco, PhD student, National Dong Hwa University · 811288117@gms.ndhu.edu.tw · versi 2026-12-27.4</footer>
 <script>
 // === KONFIGURASI: tempel URL Web App Apps Script di sini setelah deploy ===
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbwAhfe9UPwUST3NTBT82IrapqINQhKI8sxKRPw87G98HTyGQrkOThSvrslvr8xlR0lv/exec";
 let startTime = Date.now();
 let answers = {}, context = null, step = 0, finished = false, confirmExit = false;
-function resetSurvey(){answers={};context=null;step=0;finished=false;confirmExit=false;startTime=Date.now();err.textContent='';render();}
+let submitting = false, submissionId = null;
+function newSubmissionId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'sub-'+Date.now()+'-'+Math.random().toString(16).slice(2);}
+function resetSurvey(){answers={};context=null;step=0;finished=false;confirmExit=false;submitting=false;submissionId=newSubmissionId();startTime=Date.now();err.textContent='';render();}
 const FREQ=["Tidak pernah","Jarang","Kadang-kadang","Sering","Setiap hari"];
 const FREQ_C=["Tidak pernah","Jarang","Kadang-kadang","Sering","Hampir selalu"];
 const AGREE=["Sangat tidak sesuai","Tidak sesuai","Netral","Sesuai","Sangat sesuai"];
@@ -109,7 +111,7 @@ function render(keepScroll){
    h+='</div>';
  });
  h+='<div class="row" style="margin-top:18px">'+(step>0?'<button class="btn alt" onclick="back()">← Kembali</button>':'<span></span>')
-   +`<button class="btn" onclick="next()">${step===SECTIONS.length-1?'Kirim Jawaban':'Lanjut →'}</button></div>`;
+   +`<button class="btn" id="nextBtn" ${submitting?'disabled':''} onclick="next()">${submitting?'Mengirim…':(step===SECTIONS.length-1?'Kirim Jawaban':'Lanjut →')}</button></div>`;
  screen.innerHTML=h;
  if(keepScroll){window.scrollTo(0,y);}else{window.scrollTo({top:0,behavior:'smooth'});}
 }
@@ -121,6 +123,7 @@ function pickMulti(id,v){let a=answers[id]||[];a=a.includes(v)?a.filter(x=>x!==v
 function back(){step--;render();}
 function finish(msg){finished=true;screen.innerHTML='<h2>Selesai — Terima kasih 🙏</h2><p>'+msg+'</p><button class="btn alt" onclick="resetSurvey()">Isi lagi dari awal (dummy)</button>';document.getElementById('bar').style.width='100%';document.getElementById('progText').textContent='Selesai';window.scrollTo({top:0});}
 async function next(){
+ if(submitting||finished)return; // abaikan klik berulang saat pengiriman berjalan
  const sec=SECTIONS[step];
  for(const q of visibleQuestions(sec)){
    if(!q.optional&&!(q.id in answers&&answers[q.id]!==''&&(!Array.isArray(answers[q.id])||answers[q.id].length))){
@@ -135,17 +138,20 @@ async function next(){
    finish('Survei ini khusus mahasiswa aktif di Taiwan atau Indonesia. Terima kasih.');return;}
  confirmExit=false;
  if(step<SECTIONS.length-1){step++;render();return;}
- const payload={...answers,context,duration_sec:Math.round((Date.now()-startTime)/1000),
+ if(!submissionId)submissionId=newSubmissionId();
+ const payload={...answers,context,submission_id:submissionId,duration_sec:Math.round((Date.now()-startTime)/1000),
    ac1_pass:answers.AC1===2,ac2_pass:answers.AC2===4,submitted_at:new Date().toISOString()};
  delete payload.consent;
  if(ENDPOINT.includes('PASTE_')){console.log('DUMMY PAYLOAD',payload);finish('Mode DRAFT: jawaban tidak terkirim (endpoint belum dipasang). Payload dummy ada di console browser.');return;}
- err.textContent='Mengirim jawaban…';
+ submitting=true;
+ const nb=document.getElementById('nextBtn');if(nb){nb.disabled=true;nb.textContent='Mengirim…';}
+ err.textContent='Mengirim jawaban… mohon tunggu, jangan tekan lagi.';
  try{
    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),redirect:'follow'});
    const j=await r.json();
    if(j.ok)finish('Jawaban Anda anonim dan hanya dilaporkan sebagai ringkasan kelompok. Bila berkenan, teruskan undangan ini ke 2–3 teman mahasiswa di konteks yang sama. Pertanyaan: 811288117@gms.ndhu.edu.tw');
-   else err.textContent='Gagal mengirim: '+(j.error||'coba lagi');
- }catch(e){err.textContent='Koneksi bermasalah. Periksa internet lalu tekan Kirim lagi.';}
+   else{submitting=false;err.textContent='Gagal mengirim: '+(j.error||'coba lagi');render(true);}
+ }catch(e){submitting=false;err.textContent='Koneksi bermasalah. Periksa internet lalu tekan Kirim lagi.';render(true);}
 }
 resetSurvey();
 // Jika halaman dipulihkan dari cache browser (bfcache) setelah dummy-submit,
