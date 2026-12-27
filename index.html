@@ -90,7 +90,8 @@ questions:[choiceQ("consent","Saya berusia 18 tahun ke atas, memahami informasi 
 const screen=document.getElementById('screen'),err=document.getElementById('err');
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function visibleQuestions(sec){return sec.questions.filter(q=>!q.only||q.only===context)}
-function render(){
+function render(keepScroll){
+ const y=window.scrollY;
  const sec=SECTIONS[step];
  document.getElementById('bar').style.width=Math.round(step/SECTIONS.length*100)+'%';
  document.getElementById('progText').textContent='Bagian '+(step+1)+' dari '+SECTIONS.length;
@@ -108,13 +109,14 @@ function render(){
  });
  h+='<div class="row" style="margin-top:18px">'+(step>0?'<button class="btn alt" onclick="back()">← Kembali</button>':'<span></span>')
    +`<button class="btn" onclick="next()">${step===SECTIONS.length-1?'Kirim Jawaban':'Lanjut →'}</button></div>`;
- screen.innerHTML=h;window.scrollTo({top:0,behavior:'smooth'});
+ screen.innerHTML=h;
+ if(keepScroll){window.scrollTo(0,y);}else{window.scrollTo({top:0,behavior:'smooth'});}
 }
 function pick(id,v){answers[id]=v;err.textContent='';confirmExit=false;
  if(id==='A0'){context=v.includes('Taiwan')?'taiwan':(v.includes('Indonesia')?'indonesia':null);
    ['A3','A4','A7','A8','A11'].forEach(k=>delete answers[k]);}
- render();}
-function pickMulti(id,v){let a=answers[id]||[];a=a.includes(v)?a.filter(x=>x!==v):[...a,v];answers[id]=a;render();}
+ render(true);}
+function pickMulti(id,v){let a=answers[id]||[];a=a.includes(v)?a.filter(x=>x!==v):[...a,v];answers[id]=a;render(true);}
 function back(){step--;render();}
 function finish(msg){finished=true;screen.innerHTML='<h2>Selesai — Terima kasih 🙏</h2><p>'+msg+'</p><button class="btn alt" onclick="resetSurvey()">Isi lagi dari awal (dummy)</button>';document.getElementById('bar').style.width='100%';document.getElementById('progText').textContent='Selesai';window.scrollTo({top:0});}
 async function next(){
