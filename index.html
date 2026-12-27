@@ -1,0 +1,143 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penggunaan AI Sehari-hari untuk Belajar Bahasa Inggris</title>
+<meta name="description" content="Kuesioner penelitian mahasiswa Indonesia di Taiwan dan di Indonesia.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6fb;color:#172033}
+.draft{background:#b91c1c;color:#fff;text-align:center;padding:10px 14px;font-weight:700;font-size:14px}
+.hero{background:linear-gradient(135deg,#123c7a,#0e7c86);color:#fff;padding:42px 20px 34px;text-align:center}
+.hero h1{max-width:760px;margin:0 auto 12px;font-size:clamp(26px,5vw,42px);line-height:1.15}.hero p{max-width:680px;margin:8px auto;opacity:.95}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}.badge{background:rgba(255,255,255,.18);padding:7px 12px;border-radius:999px;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 60px}.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 28px rgba(20,40,80,.10);margin:16px 0}
+.progress{height:10px;background:#dbe4f3;border-radius:99px;overflow:hidden}.bar{height:100%;background:#0e7c86;width:0;transition:.3s}
+small{color:#5b6b82}h2{margin-top:0}.q{padding:16px 0;border-bottom:1px solid #e6ebf4}.q:last-child{border:0}.qt{font-weight:650;margin-bottom:10px}
+.opts{display:grid;gap:8px}.opt{border:1.5px solid #cbd6e6;border-radius:12px;padding:11px 13px;cursor:pointer;background:#fff;text-align:left;font-size:16px}
+.opt.sel{border-color:#0e7c86;background:#e6f5f6;font-weight:650}.scale{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:7px}
+.scale .opt{text-align:center;padding:10px 4px}.scale small{display:block;font-size:11px;line-height:1.25;margin-top:3px}
+input[type=text],textarea{width:100%;padding:12px;border:1.5px solid #cbd6e6;border-radius:12px;font-size:16px;font-family:inherit}
+.btn{background:#123c7a;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer;width:100%}
+.btn.alt{background:#fff;color:#123c7a;border:1.5px solid #123c7a}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:#b91c1c;font-weight:650;min-height:22px}footer{text-align:center;color:#5b6b82;font-size:13px;padding:20px}
+</style></head><body>
+<div class="draft">DRAFT — Belum untuk pengumpulan data. Menunggu persetujuan etik dan Prof. Liu.</div>
+<header class="hero"><h1>Penggunaan AI Sehari-hari untuk Belajar Bahasa Inggris</h1>
+<p>Mahasiswa Indonesia di Taiwan dan di Indonesia</p><p><em>A Pocket Tutor or a Crutch?</em></p>
+<div class="badges"><span class="badge">⏱ 10–12 menit</span><span class="badge">🔒 Anonim</span><span class="badge">✓ Sukarela</span><span class="badge">Tanpa insentif</span></div></header>
+<main class="wrap">
+<div class="card"><div class="progress"><div class="bar" id="bar"></div></div><small id="progText"></small></div>
+<section class="card" id="screen"></section>
+<p class="err" id="err"></p>
+</main><footer>Peneliti: Dedi Aco, PhD student, National Dong Hwa University · 811288117@gms.ndhu.edu.tw</footer>
+<script>
+// === KONFIGURASI: tempel URL Web App Apps Script di sini setelah deploy ===
+const ENDPOINT = "PASTE_APPS_SCRIPT_WEB_APP_URL_HERE";
+const startTime = Date.now();
+let answers = {}, context = null, step = 0;
+const FREQ=["Tidak pernah","Jarang","Kadang-kadang","Sering","Setiap hari"];
+const FREQ_C=["Tidak pernah","Jarang","Kadang-kadang","Sering","Hampir selalu"];
+const AGREE=["Sangat tidak sesuai","Tidak sesuai","Netral","Sesuai","Sangat sesuai"];
+const CAN=["Sama sekali tidak bisa","Sangat tidak yakin","Agak tidak yakin","Cukup yakin","Yakin bisa","Sangat yakin","Sangat baik"];
+function scaleQ(id,text,labels){return{id,text,type:"scale",labels}}
+function choiceQ(id,text,options,optional){return{id,text,type:"choice",options,optional:!!optional}}
+const SECTIONS=[
+{title:"Informasi Penelitian & Persetujuan",intro:`<p><b>Peneliti:</b> Dedi Aco, mahasiswa PhD, Department of Education and Human Potentials Development, National Dong Hwa University, Taiwan.</p>
+<p><b>Tujuan.</b> Mempelajari bagaimana mahasiswa Indonesia di Taiwan dan mahasiswa di Indonesia menggunakan AI sehari-hari untuk bahasa Inggris, membandingkan kedua kelompok, dan melihat hubungannya dengan kepercayaan diri, kemandirian belajar, dan ketergantungan pada AI.</p>
+<p><b>Partisipan.</b> WNI berusia 18+ yang sedang S1/S2/S3 di Taiwan atau Indonesia, semua jurusan yang belajar bahasa Inggris.</p>
+<p><b>Sukarela & tanpa insentif.</b> Anda boleh berhenti kapan saja dengan menutup halaman ini, tanpa konsekuensi.</p>
+<p><b>Anonim.</b> Kami tidak meminta nama, NIM, atau email. Hasil hanya dilaporkan sebagai ringkasan kelompok.</p>
+<p><b>Risiko</b> minimal. <b>Kontak:</b> 811288117@gms.ndhu.edu.tw.</p>`,
+questions:[choiceQ("consent","Saya berusia 18 tahun ke atas, memahami informasi di atas, dan bersedia berpartisipasi secara sukarela.",["Saya setuju dan mulai mengisi","Saya tidak setuju"])]},
+{title:"Bagian A — Latar Belakang",questions:[
+ choiceQ("A0","Saat ini Anda kuliah di mana?",["Di universitas di Taiwan","Di universitas di Indonesia","Lainnya / tidak sedang kuliah"]),
+ choiceQ("A1","Berapa usia Anda?",["18–22 tahun","23–27 tahun","28–32 tahun","33–37 tahun","38 tahun ke atas"]),
+ choiceQ("A2","Apa jenis kelamin Anda?",["Perempuan","Laki-laki","Memilih tidak menjawab"]),
+ {id:"A3",text:"Di universitas mana Anda kuliah di Taiwan? (opsional)",type:"text",optional:true,only:"taiwan"},
+ {id:"A4",text:"Di wilayah mana universitas Anda berada?",type:"choiceDyn",tw:["Taiwan utara","Taiwan tengah","Taiwan selatan","Taiwan timur","Kepulauan/lainnya"],idn:["Sumatera","Jawa","Kalimantan","Sulawesi","Bali–Nusa Tenggara","Maluku–Papua"]},
+ choiceQ("A5","Jenjang studi yang sedang Anda tempuh:",["S1 (sarjana)","S2 (magister)","S3 (doktor)"]),
+ choiceQ("A6","Bidang studi utama Anda:",["Pendidikan/bahasa/humaniora","Ilmu sosial/manajemen/bisnis","Sains/teknologi/teknik/matematika (STEM)","Kesehatan/kedokteran","Pertanian/lingkungan","Seni/desain","Lainnya"]),
+ {id:"A7",text:"",type:"choiceDyn",twText:"Sudah berapa lama Anda tinggal di Taiwan untuk studi saat ini?",tw:["Kurang dari 6 bulan","6 bulan–<1 tahun","1–<2 tahun","2–<4 tahun","4 tahun atau lebih"],idnText:"Anda sedang berada pada tahun studi ke berapa?",idn:["Tahun ke-1","Tahun ke-2","Tahun ke-3","Tahun ke-4","Tahun ke-5 atau lebih"]},
+ {id:"A8",text:"Bahasa pengantar utama program studi Anda:",type:"choiceDyn",tw:["Bahasa Inggris","Bahasa Mandarin","Campuran Inggris dan Mandarin","Lainnya"],idn:["Bahasa Indonesia","Bahasa Inggris","Campuran Indonesia dan Inggris","Lainnya"]},
+ choiceQ("A9","Apakah Anda menerima beasiswa untuk studi saat ini?",["Ya","Tidak","Memilih tidak menjawab"]),
+ choiceQ("A10","Menurut penilaian Anda, kemampuan bahasa Inggris Anda paling dekat dengan tingkat mana?",["A1 — Sangat dasar","A2 — Dasar","B1 — Menengah","B2 — Menengah atas","C1 — Mahir","C2 — Sangat mahir"]),
+ {id:"A11",text:"Dari mana Anda mengetahui survei ini?",type:"choiceDyn",tw:["PPI Taiwan / PPI kampus","Grup LINE/WhatsApp mahasiswa Indonesia","Komunitas beasiswa","Poster/kode QR","Diteruskan teman","Lainnya"],idn:["Pengumuman/komunitas kampus","Grup WhatsApp mahasiswa","Dosen/tenaga kependidikan","Poster/kode QR","Diteruskan teman","Lainnya"]}
+]},
+{title:"Bagian B — Pemakaian AI untuk Bahasa Inggris",intro:"<p>AI termasuk penerjemah AI, chatbot, asisten suara, dan koreksi tulisan AI. Dalam <b>3 bulan terakhir</b>, seberapa sering Anda memakai AI untuk:</p>",questions:[
+ scaleQ("B1","Menerjemahkan kata, kalimat, atau teks dari/ke bahasa Inggris.",FREQ),
+ scaleQ("B2","Memeriksa atau memperbaiki tata bahasa dan tulisan bahasa Inggris saya.",FREQ),
+ scaleQ("B3","Berlatih berbicara bahasa Inggris (mis. mode suara AI).",FREQ),
+ scaleQ("B4","Keperluan kuliah berbahasa Inggris, misalnya memahami materi, merangkum bacaan, atau membuat draf awal tulisan/tugas.",FREQ),
+ choiceQ("B5","Dalam seminggu biasa, berapa lama total Anda memakai AI untuk bahasa Inggris?",["Tidak pernah","Kurang dari 30 menit","30 menit–<1 jam","1–<3 jam","3–<5 jam","5 jam atau lebih"]),
+ {id:"B6",text:"Alat AI apa saja yang Anda pakai untuk bahasa Inggris dalam 3 bulan terakhir? (boleh lebih dari satu)",type:"multi",options:["Google Translate","DeepL","ChatGPT","Gemini","Copilot","Grammarly/koreksi AI lain","Alat AI lain","Saya tidak memakai AI untuk bahasa Inggris"]},
+ scaleQ("B7","Di luar bahasa Inggris, seberapa sering Anda memakai AI untuk keperluan lain?",FREQ),
+ choiceQ("B8","Sudah berapa lama Anda memakai AI untuk bahasa Inggris?",["Tidak pernah","Kurang dari 6 bulan","6 bulan–<1 tahun","1–<2 tahun","2 tahun atau lebih"])
+]},
+{title:"Bagian C — Cara Anda Memakai AI",questions:[
+ ...["Setelah AI menerjemahkan, saya memeriksa apakah hasilnya sesuai konteks.","Saya membandingkan hasil AI dengan sumber lain, kamus, atau alternatif jawaban AI.","Saya bertanya kepada AI mengapa suatu koreksi atau pilihan kata disarankan.","Saya mengubah/menulis ulang hasil AI dengan kata-kata saya sendiri.","Saya mencatat kosakata atau ungkapan baru dari hasil AI untuk dipelajari lagi.","Setelah berlatih dengan AI, saya mencoba lagi sendiri tanpa bantuan AI.","Saya memeriksa kembali fakta, istilah, atau rujukan dari AI sebelum menggunakannya."].map((t,i)=>scaleQ("C"+(i+1),t,FREQ_C)),
+ scaleQ("AC1",'Untuk memastikan Anda membaca pertanyaan, pilih jawaban "Jarang" pada pertanyaan ini.',FREQ_C),
+ ...["Saya menggunakan hasil terjemahan AI apa adanya tanpa memeriksanya lagi.","Saya menyalin jawaban AI tanpa mengubahnya.","Saya menerima koreksi AI tanpa memahami alasannya.","Saya menyerahkan teks hasil AI dengan sedikit atau tanpa perubahan.","Saya langsung memakai jawaban pertama AI tanpa membandingkannya dengan pilihan lain.","Bila AI sudah memberi jawaban, saya berhenti mencari atau memikirkan jawaban sendiri.","Saya memakai AI agar tugas selesai cepat, tanpa berusaha memahami isinya."].map((t,i)=>scaleQ("C"+(i+8),t,FREQ_C))
+]},
+{title:"Bagian D — Kepercayaan Diri Berbicara Bahasa Inggris",intro:"<p>Seberapa yakin Anda dapat melakukan hal berikut dalam bahasa Inggris saat ini?</p>",questions:
+ ["Memperkenalkan diri dan latar belakang saya kepada orang baru.","Menjelaskan pendapat saya dalam diskusi kelas.","Bertanya kepada dosen/pembicara bila tidak memahami sesuatu.","Menjawab pertanyaan spontan tanpa persiapan lama.","Menceritakan pengalaman atau rencana secara runtut.","Berbicara dengan penutur bahasa Inggris dari negara lain.","Mempresentasikan topik kuliah di depan kelas.","Melanjutkan percakapan ketika lupa kata yang ingin diucapkan."].map((t,i)=>scaleQ("D"+(i+1),t,CAN))},
+{title:"Bagian E — Kemandirian Belajar Bahasa Inggris",questions:[
+ ...["Saya menetapkan target sendiri untuk meningkatkan bahasa Inggris saya.","Saya mencari kesempatan berlatih bahasa Inggris di luar kelas.","Saya mengatur jadwal belajar bahasa Inggris saya sendiri.","Saya menilai kemajuan bahasa Inggris saya secara berkala.","Saya tahu strategi belajar bahasa Inggris yang cocok untuk saya.","Saya tetap belajar bahasa Inggris walaupun tidak ada tugas atau ujian.","Saya menunggu dosen/orang lain menyuruh saya belajar sebelum mulai.","Saya mencari sumber belajar bahasa Inggris sendiri.","Bila cara belajar saya tidak berhasil, saya mencoba cara lain.","Saya merasa bertanggung jawab atas kemajuan bahasa Inggris saya.","Saya sulit memulai belajar bahasa Inggris tanpa arahan orang lain.","Saya meminta masukan dari orang lain untuk memperbaiki bahasa Inggris saya.","Saya menghubungkan hal baru dalam bahasa Inggris dengan pengetahuan saya.","Saya hanya belajar bahasa Inggris bila ada tuntutan kuliah."].map((t,i)=>scaleQ("E"+(i+1),t,AGREE)),
+ scaleQ("AC2",'Untuk memastikan Anda membaca pertanyaan, pilih jawaban "Sesuai" pada pertanyaan ini.',AGREE)
+]},
+{title:"Bagian F — Pengalaman Memakai AI",questions:
+ ["Saya merasa sulit menyelesaikan tugas berbahasa Inggris tanpa bantuan AI.","Saya mengandalkan AI untuk memahami teks yang sebenarnya bisa saya coba pahami sendiri.","Tanpa AI, pekerjaan kuliah saya terasa jauh lebih lambat dan berat.","Saya lebih percaya jawaban AI daripada penilaian bahasa saya sendiri.","Saya berhenti memikirkan jawaban sendiri setelah bertanya kepada AI.","Saya merasa kemampuan berpikir/menulis saya menurun karena terlalu sering dibantu AI.","Saya merasa cemas bila tidak bisa mengakses AI saat membutuhkan bahasa Inggris.","Saya merasa tidak percaya diri berbahasa Inggris tanpa AI di dekat saya.","Saya merasa gelisah bila harus berbicara/menulis bahasa Inggris tanpa AI.","Saya memakai AI lebih lama/sering daripada yang saya rencanakan.","Saya sulit mengurangi pemakaian AI walaupun ingin melakukannya.","Pemakaian AI mengganggu waktu belajar atau kegiatan lain saya."].map((t,i)=>scaleQ("F"+(i+1),t,AGREE))},
+{title:"Bagian G — Penutup (Opsional)",questions:[
+ {id:"G1",text:"Alat AI apa yang paling membantu Anda untuk bahasa Inggris, dan untuk keperluan apa? (jangan tulis identitas pribadi)",type:"text",optional:true},
+ {id:"G2",text:"Adakah hal lain tentang pengalaman Anda memakai AI untuk bahasa Inggris?",type:"textarea",optional:true}
+]}
+];
+const screen=document.getElementById('screen'),err=document.getElementById('err');
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function visibleQuestions(sec){return sec.questions.filter(q=>!q.only||q.only===context)}
+function render(){
+ const sec=SECTIONS[step];
+ document.getElementById('bar').style.width=Math.round(step/SECTIONS.length*100)+'%';
+ document.getElementById('progText').textContent='Bagian '+(step+1)+' dari '+SECTIONS.length;
+ let h='<h2>'+esc(sec.title)+'</h2>'+(sec.intro||'');
+ visibleQuestions(sec).forEach(q=>{
+   let text=q.text,opts=q.options;
+   if(q.type==='choiceDyn'){opts=context==='taiwan'?q.tw:q.idn;if(q.twText)text=context==='taiwan'?q.twText:q.idnText;}
+   h+='<div class="q"><div class="qt">'+esc(text)+(q.optional?' <small>(opsional)</small>':'')+'</div>';
+   if(q.type==='scale'){h+='<div class="scale">'+q.labels.map((l,i)=>`<button type="button" class="opt ${answers[q.id]===i+1?'sel':''}" onclick="pick('${q.id}',${i+1})">${i+1}<small>${esc(l)}</small></button>`).join('')+'</div>';}
+   else if(q.type==='multi'){h+='<div class="opts">'+opts.map(o=>`<button type="button" class="opt ${(answers[q.id]||[]).includes(o)?'sel':''}" onclick="pickMulti('${q.id}',this.dataset.v)" data-v="${esc(o)}">${esc(o)}</button>`).join('')+'</div>';}
+   else if(q.type==='text'){h+=`<input type="text" value="${esc(answers[q.id]||'')}" oninput="answers['${q.id}']=this.value">`;}
+   else if(q.type==='textarea'){h+=`<textarea rows="4" oninput="answers['${q.id}']=this.value">${esc(answers[q.id]||'')}</textarea>`;}
+   else{h+='<div class="opts">'+opts.map(o=>`<button type="button" class="opt ${answers[q.id]===o?'sel':''}" onclick="pick('${q.id}',this.dataset.v)" data-v="${esc(o)}">${esc(o)}</button>`).join('')+'</div>';}
+   h+='</div>';
+ });
+ h+='<div class="row" style="margin-top:18px">'+(step>0?'<button class="btn alt" onclick="back()">← Kembali</button>':'<span></span>')
+   +`<button class="btn" onclick="next()">${step===SECTIONS.length-1?'Kirim Jawaban':'Lanjut →'}</button></div>`;
+ screen.innerHTML=h;window.scrollTo({top:0,behavior:'smooth'});
+}
+function pick(id,v){answers[id]=v;err.textContent='';
+ if(id==='A0'){context=v.includes('Taiwan')?'taiwan':(v.includes('Indonesia')?'indonesia':null);
+   ['A3','A4','A7','A8','A11'].forEach(k=>delete answers[k]);}
+ render();}
+function pickMulti(id,v){let a=answers[id]||[];a=a.includes(v)?a.filter(x=>x!==v):[...a,v];answers[id]=a;render();}
+function back(){step--;render();}
+function finish(msg){screen.innerHTML='<h2>Terima kasih 🙏</h2><p>'+msg+'</p>';document.getElementById('bar').style.width='100%';}
+async function next(){
+ const sec=SECTIONS[step];
+ for(const q of visibleQuestions(sec)){
+   if(!q.optional&&!(q.id in answers&&answers[q.id]!==''&&(!Array.isArray(answers[q.id])||answers[q.id].length))){
+     err.textContent='Mohon jawab semua pertanyaan wajib di bagian ini.';return;}
+ }
+ err.textContent='';
+ if(step===0&&answers.consent!=='Saya setuju dan mulai mengisi'){finish('Anda memilih tidak berpartisipasi. Terima kasih atas waktu Anda.');return;}
+ if(step===1&&answers.A0==='Lainnya / tidak sedang kuliah'){finish('Survei ini khusus mahasiswa aktif di Taiwan atau Indonesia. Terima kasih.');return;}
+ if(step<SECTIONS.length-1){step++;render();return;}
+ const payload={...answers,context,duration_sec:Math.round((Date.now()-startTime)/1000),
+   ac1_pass:answers.AC1===2,ac2_pass:answers.AC2===4,submitted_at:new Date().toISOString()};
+ delete payload.consent;
+ if(ENDPOINT.includes('PASTE_')){console.log('DUMMY PAYLOAD',payload);finish('Mode DRAFT: jawaban tidak terkirim (endpoint belum dipasang). Payload dummy ada di console browser.');return;}
+ try{
+   const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(payload)});
+   const j=await r.json();
+   if(j.ok)finish('Jawaban Anda anonim dan hanya dilaporkan sebagai ringkasan kelompok. Bila berkenan, teruskan undangan ini ke 2–3 teman mahasiswa di konteks yang sama. Pertanyaan: 811288117@gms.ndhu.edu.tw');
+   else err.textContent='Gagal mengirim: '+(j.error||'coba lagi');
+ }catch(e){err.textContent='Koneksi bermasalah. Periksa internet lalu tekan Kirim lagi.';}
+}
+render();
+</script></body></html>
