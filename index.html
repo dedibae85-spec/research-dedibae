@@ -1,6 +1,7 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Penggunaan AI Sehari-hari untuk Belajar Bahasa Inggris</title>
 <meta name="description" content="Kuesioner penelitian mahasiswa Indonesia di Taiwan dan di Indonesia.">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6fb;color:#172033}
 .hero{background:linear-gradient(135deg,#123c7a,#0e7c86);color:#fff;padding:42px 20px 34px;text-align:center}
@@ -24,7 +25,7 @@ input[type=text],textarea{width:100%;padding:12px;border:1.5px solid #cbd6e6;bor
 <div class="card"><div class="progress"><div class="bar" id="bar"></div></div><small id="progText"></small></div>
 <section class="card" id="screen"></section>
 <p class="err" id="err"></p>
-</main><footer>Peneliti: Dedi Aco, PhD student, National Dong Hwa University · 811288117@gms.ndhu.edu.tw</footer>
+</main><footer>Peneliti: Dedi Aco, PhD student, National Dong Hwa University · 811288117@gms.ndhu.edu.tw · versi 2026-12-27.3</footer>
 <script>
 // === KONFIGURASI: tempel URL Web App Apps Script di sini setelah deploy ===
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbwAhfe9UPwUST3NTBT82IrapqINQhKI8sxKRPw87G98HTyGQrkOThSvrslvr8xlR0lv/exec";
@@ -138,8 +139,9 @@ async function next(){
    ac1_pass:answers.AC1===2,ac2_pass:answers.AC2===4,submitted_at:new Date().toISOString()};
  delete payload.consent;
  if(ENDPOINT.includes('PASTE_')){console.log('DUMMY PAYLOAD',payload);finish('Mode DRAFT: jawaban tidak terkirim (endpoint belum dipasang). Payload dummy ada di console browser.');return;}
+ err.textContent='Mengirim jawaban…';
  try{
-   const r=await fetch(ENDPOINT,{method:'POST',body:JSON.stringify(payload)});
+   const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),redirect:'follow'});
    const j=await r.json();
    if(j.ok)finish('Jawaban Anda anonim dan hanya dilaporkan sebagai ringkasan kelompok. Bila berkenan, teruskan undangan ini ke 2–3 teman mahasiswa di konteks yang sama. Pertanyaan: 811288117@gms.ndhu.edu.tw');
    else err.textContent='Gagal mengirim: '+(j.error||'coba lagi');
