@@ -30,8 +30,9 @@ input[type=text],textarea{width:100%;padding:12px;border:1.5px solid #cbd6e6;bor
 <script>
 // === KONFIGURASI: tempel URL Web App Apps Script di sini setelah deploy ===
 const ENDPOINT = "PASTE_APPS_SCRIPT_WEB_APP_URL_HERE";
-const startTime = Date.now();
-let answers = {}, context = null, step = 0;
+let startTime = Date.now();
+let answers = {}, context = null, step = 0, finished = false, confirmExit = false;
+function resetSurvey(){answers={};context=null;step=0;finished=false;confirmExit=false;startTime=Date.now();err.textContent='';render();}
 const FREQ=["Tidak pernah","Jarang","Kadang-kadang","Sering","Setiap hari"];
 const FREQ_C=["Tidak pernah","Jarang","Kadang-kadang","Sering","Hampir selalu"];
 const AGREE=["Sangat tidak sesuai","Tidak sesuai","Netral","Sesuai","Sangat sesuai"];
@@ -111,13 +112,13 @@ function render(){
    +`<button class="btn" onclick="next()">${step===SECTIONS.length-1?'Kirim Jawaban':'Lanjut →'}</button></div>`;
  screen.innerHTML=h;window.scrollTo({top:0,behavior:'smooth'});
 }
-function pick(id,v){answers[id]=v;err.textContent='';
+function pick(id,v){answers[id]=v;err.textContent='';confirmExit=false;
  if(id==='A0'){context=v.includes('Taiwan')?'taiwan':(v.includes('Indonesia')?'indonesia':null);
    ['A3','A4','A7','A8','A11'].forEach(k=>delete answers[k]);}
  render();}
 function pickMulti(id,v){let a=answers[id]||[];a=a.includes(v)?a.filter(x=>x!==v):[...a,v];answers[id]=a;render();}
 function back(){step--;render();}
-function finish(msg){screen.innerHTML='<h2>Terima kasih 🙏</h2><p>'+msg+'</p>';document.getElementById('bar').style.width='100%';}
+function finish(msg){finished=true;screen.innerHTML='<h2>Selesai — Terima kasih 🙏</h2><p>'+msg+'</p><button class="btn alt" onclick="resetSurvey()">Isi lagi dari awal (dummy)</button>';document.getElementById('bar').style.width='100%';document.getElementById('progText').textContent='Selesai';window.scrollTo({top:0});}
 async function next(){
  const sec=SECTIONS[step];
  for(const q of visibleQuestions(sec)){
@@ -125,8 +126,13 @@ async function next(){
      err.textContent='Mohon jawab semua pertanyaan wajib di bagian ini.';return;}
  }
  err.textContent='';
- if(step===0&&answers.consent!=='Saya setuju dan mulai mengisi'){finish('Anda memilih tidak berpartisipasi. Terima kasih atas waktu Anda.');return;}
- if(step===1&&answers.A0==='Lainnya / tidak sedang kuliah'){finish('Survei ini khusus mahasiswa aktif di Taiwan atau Indonesia. Terima kasih.');return;}
+ if(step===0&&answers.consent!=='Saya setuju dan mulai mengisi'){
+   if(!confirmExit){confirmExit=true;err.textContent='Anda memilih tidak setuju. Tekan Lanjut sekali lagi untuk mengakhiri, atau ubah pilihan untuk mulai mengisi.';return;}
+   finish('Anda memilih tidak berpartisipasi. Terima kasih atas waktu Anda.');return;}
+ if(step===1&&answers.A0==='Lainnya / tidak sedang kuliah'){
+   if(!confirmExit){confirmExit=true;err.textContent='Survei ini khusus mahasiswa aktif di Taiwan atau Indonesia. Tekan Lanjut sekali lagi untuk mengakhiri, atau ubah pilihan.';return;}
+   finish('Survei ini khusus mahasiswa aktif di Taiwan atau Indonesia. Terima kasih.');return;}
+ confirmExit=false;
  if(step<SECTIONS.length-1){step++;render();return;}
  const payload={...answers,context,duration_sec:Math.round((Date.now()-startTime)/1000),
    ac1_pass:answers.AC1===2,ac2_pass:answers.AC2===4,submitted_at:new Date().toISOString()};
@@ -139,5 +145,8 @@ async function next(){
    else err.textContent='Gagal mengirim: '+(j.error||'coba lagi');
  }catch(e){err.textContent='Koneksi bermasalah. Periksa internet lalu tekan Kirim lagi.';}
 }
-render();
+resetSurvey();
+// Jika halaman dipulihkan dari cache browser (bfcache) setelah dummy-submit,
+// selalu mulai lagi dari hero + Bagian 1, bukan layar selesai lama.
+window.addEventListener('pageshow',function(e){if(e.persisted)resetSurvey();});
 </script></body></html>
